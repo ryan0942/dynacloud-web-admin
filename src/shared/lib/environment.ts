@@ -35,12 +35,15 @@ export const env = {
   NEXTAUTH_URL: requiredEnvironmentVariables.NEXTAUTH_URL!
 } as const
 
-try {
-  validateEnvironment()
-} catch (error) {
-  console.error(
-    '環境變數驗證失敗:',
-    error instanceof Error ? error.message : '未知錯誤'
-  )
-  process.exit(1)
+// Docker build 時設定都還沒提供（執行時才由 compose 傳入），用 SKIP_ENV_VALIDATION=1 跳過
+if (!process.env.SKIP_ENV_VALIDATION) {
+  try {
+    validateEnvironment()
+  } catch (error) {
+    console.error(
+      '環境變數驗證失敗:',
+      error instanceof Error ? error.message : '未知錯誤'
+    )
+    process.exit(1)
+  }
 }

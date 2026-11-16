@@ -4,6 +4,8 @@ import { type ApiResponse } from '@/shared/model/types'
 import { getServerSession } from 'next-auth'
 import { env } from './environment'
 import { createErrorResponse } from './error-handler'
+import { redirect, unstable_rethrow } from 'next/navigation'
+import { SESSION_EXPIRED_PATH } from './session-expiry'
 
 export default async function customFetch<T = unknown>(
   url: string,
@@ -74,6 +76,12 @@ export default async function customFetch<T = unknown>(
       // 優先使用後端返回的 message，如果沒有才使用前端 mapping
       const backendMessage = json.message
 
+      // 帶著 token 還被 API 拒絕 = 登入逾時（API JWT 過期、被撤銷或 secret 換過）→ 導回登入頁。
+      // 沒帶 token 的 401 是登入時帳密錯誤（POST /auth/login），照常回傳錯誤訊息。
+      // redirect() 會丟出例外，由下面 catch 裡的 unstable_rethrow 交還給 Next.js 處理
+      if (response.status === 401 && token) {
+        redirect(SESSION_EXPIRED_PATH)
+      }
       if (backendMessage) {
         // 後端有返回 message，直接使用
         return {
@@ -93,6 +101,9 @@ export default async function customFetch<T = unknown>(
 
     return json
   } catch (error) {
+    // redirect() 等 Next.js 內部用的例外要原樣丟出，不能被當成一般錯誤吞掉
+    unstable_rethrow(error)
+
     // 處理 AbortSignal 超時錯誤
     if (error instanceof DOMException && error.name === 'TimeoutError') {
       return createErrorResponse<T>(504, 'TIMEOUT', `請求超時，請稍後再試`)

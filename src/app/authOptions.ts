@@ -1,4 +1,5 @@
 import { login } from '@/shared/api/login'
+import { getJwtExp } from '@/shared/lib/session-expiry'
 import type { AuthOptions } from 'next-auth'
 import CredentialsProvider from 'next-auth/providers/credentials'
 
@@ -87,7 +88,13 @@ export const authOptions: AuthOptions = {
       // 步驟 1：登入成功時保存 token
       if (user) {
         token.token = (user as unknown as UserWithToken).token
+        token.apiTokenExp = getJwtExp(token.token)
         delete token.userInfo
+      }
+
+      // 舊的 session（加上 apiTokenExp 之前登入的）補上 API JWT 的到期時間
+      if (token.token && !token.apiTokenExp) {
+        token.apiTokenExp = getJwtExp(token.token)
       }
 
       // 步驟 2：只要 token 存在，就嘗試從 JWT 解碼獲取 userInfo
@@ -112,6 +119,7 @@ export const authOptions: AuthOptions = {
       // 直接使用已經在 jwt callback 中解碼的資訊
       session.user.token = token.token
       session.user.userInfo = token.userInfo
+      session.user.apiTokenExp = token.apiTokenExp
 
       return session
     }

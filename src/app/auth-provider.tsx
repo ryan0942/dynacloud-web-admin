@@ -1,6 +1,7 @@
 'use client'
 import { SessionProvider } from 'next-auth/react'
 import { Session } from 'next-auth'
+import { SessionExpiryGuard } from './session-expiry-guard'
 
 export function AuthProvider({
   children,
@@ -15,6 +16,7 @@ export function AuthProvider({
       refetchInterval={3600} // 每 1 小時檢查一次
       refetchOnWindowFocus={true}
     >
+      <SessionExpiryGuard />
       {children}
     </SessionProvider>
   )

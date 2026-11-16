@@ -11,6 +11,8 @@ declare module 'next-auth/jwt' {
     token?: string
     refreshToken?: string
     userInfo?: AdminInfo
+    /** API JWT 的到期時間（秒），見 shared/lib/session-expiry.ts */
+    apiTokenExp?: number
   }
 }
 
@@ -19,6 +21,7 @@ declare module 'next-auth' {
     user: DefaultSession['user'] & {
       token?: string
       userInfo?: AdminInfo
+      apiTokenExp?: number
     }
   }
 }

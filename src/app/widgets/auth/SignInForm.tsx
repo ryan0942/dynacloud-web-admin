@@ -27,10 +27,13 @@ const signInSchema = z.object({
 
 type SignInFormData = z.infer<typeof signInSchema>
 
-export default function SignInForm() {
+/** expired：登入逾時被導回來時為 true（網址 /signin?expired=1），顯示提示 */
+export default function SignInForm({ expired = false }: { expired?: boolean }) {
   const router = useRouter()
   const [showPassword, setShowPassword] = useState(false)
-  const [errorMessage, setErrorMessage] = useState<string>('')
+  const [errorMessage, setErrorMessage] = useState<string>(
+    expired ? '登入已逾時，請重新登入' : ''
+  )
 
   const {
     register,

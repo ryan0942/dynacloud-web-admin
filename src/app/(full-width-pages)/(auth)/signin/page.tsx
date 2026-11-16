@@ -6,6 +6,11 @@ export const metadata: Metadata = {
   description: '歡迎使用雲動力資訊管理後台系統'
 }
 
-export default function Page() {
-  return <SignInView />
+export default async function Page({
+  searchParams
+}: {
+  searchParams: Promise<{ expired?: string }>
+}) {
+  const { expired } = await searchParams
+  return <SignInView expired={expired === '1'} />
 }

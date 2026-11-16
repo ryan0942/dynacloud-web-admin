@@ -1,33 +1,75 @@
+import { getToken } from 'next-auth/jwt'
 import { NextRequest, NextResponse } from 'next/server'
+import { isApiTokenExpired } from '@/shared/lib/session-expiry'
 
-export function middleware(request: NextRequest) {
-  const { pathname } = request.nextUrl
+// authOptions 把 session cookie 的名稱固定為 next-auth.session-token；
+// 保留 __Secure- 前綴的版本，以防設定改回 NextAuth 預設值
+const SESSION_COOKIES = [
+  'next-auth.session-token',
+  '__Secure-next-auth.session-token'
+]
 
-  // 取得 session token (根據 authOptions 中的配置名稱)
-  // 在 production 環境下，NextAuth 可能會使用 __Secure- 前綴
-  const sessionToken =
-    request.cookies.get('next-auth.session-token') ||
-    request.cookies.get('__Secure-next-auth.session-token')
-  const isAuthenticated = !!sessionToken
+/** 清掉 session cookie（含 NextAuth 切塊時的 .0、.1…） */
+function clearSessionCookies(request: NextRequest, response: NextResponse) {
+  for (const { name } of request.cookies.getAll()) {
+    if (SESSION_COOKIES.some((c) => name === c || name.startsWith(`${c}.`))) {
+      response.cookies.delete(name)
+    }
+  }
+  return response
+}
+
+export async function middleware(request: NextRequest) {
+  const { pathname, searchParams } = request.nextUrl
+
+  const cookieName = SESSION_COOKIES.find((name) =>
+    request.cookies
+      .getAll()
+      .some((c) => c.name === name || c.name.startsWith(`${name}.`))
+  )
+
+  // 有 cookie 時解出內容，確認 API JWT 還沒過期；
+  // 解不開（例如 NEXTAUTH_SECRET 換過）也視為失效
+  const session = cookieName
+    ? await getToken({
+        req: request,
+        secret: process.env.NEXTAUTH_SECRET,
+        cookieName
+      })
+    : null
+  const isAuthenticated =
+    !!session?.token && !isApiTokenExpired(session.apiTokenExp)
+  const isExpired = !!cookieName && !isAuthenticated
 
   // 定義公開路徑（不需要認證即可訪問）
   const publicPaths = ['/signin']
-
-  // 檢查是否為公開路徑
   const isPublicPath = publicPaths.some((path) => pathname.startsWith(path))
 
-  // 情況 1: 已登入用戶訪問登入頁 → 重定向到首頁
+  // Server action 的請求不在這裡導向（回 307 會讓 action 失敗），
+  // 由 customFetch 收到 API 的 401 後，用 redirect() 導回登入頁
+  if (request.headers.has('next-action')) {
+    return NextResponse.next()
+  }
+
+  // 情況 1: 登入逾時（customFetch 收到 401 後導到 /signin?expired=1）→ 清掉 cookie，顯示登入頁
+  if (isPublicPath && (isExpired || searchParams.get('expired') === '1')) {
+    return clearSessionCookies(request, NextResponse.next())
+  }
+
+  // 情況 2: 已登入用戶訪問登入頁 → 重定向到首頁
   if (isAuthenticated && isPublicPath) {
     const url = request.nextUrl.clone()
     url.pathname = '/'
+    url.search = ''
     return NextResponse.redirect(url)
   }
 
-  // 情況 2: 未登入用戶訪問受保護頁面 → 重定向到登入頁
+  // 情況 3: 未登入或登入逾時的用戶訪問受保護頁面 → 重定向到登入頁
   if (!isAuthenticated && !isPublicPath) {
     const url = request.nextUrl.clone()
     url.pathname = '/signin'
-    return NextResponse.redirect(url)
+    url.search = isExpired ? '?expired=1' : ''
+    return clearSessionCookies(request, NextResponse.redirect(url))
   }
 
   // 其他情況：允許訪問
