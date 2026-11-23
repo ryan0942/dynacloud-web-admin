@@ -41,7 +41,7 @@ const adminInfoSchema = z.object({
 const passwordSchema = z
   .object({
     oldPassword: z.string().min(1, '請輸入舊密碼'),
-    newPassword: z.string().min(6, '新密碼至少需要 6 個字元'),
+    newPassword: z.string().min(12, '新密碼至少需要 12 個字元'), // 和 API 的 ChangePasswordDto 一致
     confirmPassword: z.string().min(1, '請確認新密碼')
   })
   .refine((data) => data.newPassword === data.confirmPassword, {
@@ -386,7 +386,7 @@ export default function AdminProfilePage() {
                   為了您的帳戶安全，請定期更換密碼
                 </p>
                 <ul className="text-xs text-default-500 list-disc list-inside space-y-1">
-                  <li>密碼長度至少 6 個字元</li>
+                  <li>密碼長度至少 12 個字元</li>
                   <li>建議使用英文字母、數字和符號組合</li>
                 </ul>
               </div>
@@ -431,7 +431,7 @@ export default function AdminProfilePage() {
                     {...field}
                     type={isNewPasswordVisible ? 'text' : 'password'}
                     label="新密碼"
-                    placeholder="請輸入新密碼（至少 6 個字元）"
+                    placeholder="請輸入新密碼（至少 12 個字元）"
                     isRequired
                     isInvalid={!!passwordErrors.newPassword}
                     errorMessage={passwordErrors.newPassword?.message}

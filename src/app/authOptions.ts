@@ -58,18 +58,27 @@ export const authOptions: AuthOptions = {
         }
         const res = await login(payload)
 
-        try {
-          if (res.success) {
-            return {
-              id: 'admin',
-              token: res.result.access_token
-            }
+        if (res.success && res.result?.access_token) {
+          return {
+            id: 'admin',
+            token: res.result.access_token
           }
-          return null
-        } catch (error) {
-          console.error('登入失敗:', error)
-          return null
         }
+
+        // 帳密錯誤（401）回 null → NextAuth 給 CredentialsSignin，表單顯示「帳號或密碼錯誤」
+        if (res.code === 401) return null
+
+        // 其他錯誤用 throw：NextAuth 會把訊息放進 signIn() 回傳的 error，SignInForm 直接顯示
+        // 429 有兩種：同一帳號連續失敗被鎖定（API 訊息「登入失敗次數過多，請 N 分鐘後再試」，原樣顯示），
+        // 或同一 IP 太頻繁（ThrottlerException，英文訊息，換成中文）
+        if (res.code === 429) {
+          throw new Error(
+            res.message?.startsWith('登入失敗次數過多')
+              ? res.message
+              : '嘗試次數太多，請稍後再試'
+          )
+        }
+        throw new Error('登入時發生錯誤，請稍後再試')
       }
     })
   ],
