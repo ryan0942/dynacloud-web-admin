@@ -1,3 +1,5 @@
+import { type SortParams } from '@/shared/model/types'
+
 /**
  * 建立更新部落格類別Payload
  */
@@ -42,7 +44,7 @@ export type CreateUpdateBlogPayload = {
 /**
  * 取得部落格列表Params
  */
-export type FetchBlogParams = {
+export type FetchBlogParams = SortParams & {
   language?: 'zh' | 'en'
   page: number
   limit: number

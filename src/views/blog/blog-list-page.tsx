@@ -6,6 +6,7 @@ import { useToast } from '@/context/ToastContext'
 import { BlogStatus, type Blog } from '@/features/blog/model/type'
 import { useDeleteBlog } from '@/features/blog/model/use-delete-blog'
 import { useFetchBlogList } from '@/features/blog/model/use-fetch-blog-list'
+import { useTableSort } from '@/shared/hooks/use-table-sort'
 import {
   Button,
   Chip,
@@ -83,6 +84,7 @@ export default function BlogListPage() {
   const queryClient = useQueryClient()
   const { success, error: errorToast } = useToast()
   const [page, setPage] = useState(1)
+  const { sortDescriptor, setSortDescriptor, sortParams } = useTableSort()
   const [limit] = useState(10)
   const [inputValue, setInputValue] = useState('')
   const [query, setQuery] = useState('')
@@ -102,6 +104,7 @@ export default function BlogListPage() {
   const { data, isLoading, error } = useFetchBlogList({
     page,
     limit,
+    ...sortParams,
     status: statusFilter as BlogStatus,
     categoryId: categoryFilter,
     query
@@ -394,6 +397,11 @@ export default function BlogListPage() {
       <Table
         aria-label="部落格列表"
         isHeaderSticky
+        sortDescriptor={sortDescriptor}
+        onSortChange={(descriptor) => {
+          setSortDescriptor(descriptor)
+          setPage(1)
+        }}
         bottomContent={bottomContent}
         bottomContentPlacement="outside"
         classNames={{

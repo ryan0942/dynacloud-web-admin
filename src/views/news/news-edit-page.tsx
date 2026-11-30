@@ -7,14 +7,15 @@ import {
 import { useFetchNews } from '@/features/news/model/use-fetch-news'
 import { useFetchNewsCategories } from '@/features/news/model/use-fetch-news-categories'
 import { useUpdateNews } from '@/features/news/model/use-update-news'
+import { useStartEndTime } from '@/shared/hooks/use-start-end-time'
 import { useUploadFile } from '@/shared/hooks/use-upload'
 import CKEditorField from '@/shared/ui/CKEditor'
+import DateTimePicker from '@/shared/ui/form/date-time-picker'
 import {
   Button,
   Card,
   CardBody,
   Checkbox,
-  DatePicker,
   Input,
   Select,
   SelectItem,
@@ -23,12 +24,6 @@ import {
   Tabs,
   Textarea
 } from '@heroui/react'
-import {
-  type CalendarDateTime,
-  getLocalTimeZone,
-  parseAbsoluteToLocal,
-  type ZonedDateTime
-} from '@internationalized/date'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
@@ -78,6 +73,18 @@ export default function NewsEditPage({ newsId }: NewsEditPageProps) {
 
   // 當前選中的語言 Tab
   const [selectedTab, setSelectedTab] = useState<string>('zh')
+
+  // 開始時間移到結束之後時，結束時間自動往後推
+  const { changeStart, changeEnd, isStartAfterEnd } = useStartEndTime(
+    formData.startDateTime,
+    formData.endDateTime,
+    ({ start, end }) =>
+      setFormData((prev) => ({
+        ...prev,
+        startDateTime: start,
+        endDateTime: end
+      }))
+  )
 
   const categories = categoriesData?.result || []
 
@@ -295,6 +302,8 @@ export default function NewsEditPage({ newsId }: NewsEditPageProps) {
     )
       return false
 
+    if (isStartAfterEnd) return false
+
     // 如果選擇中文，中文相關欄位必填
     if (formData.showInZh) {
       if (
@@ -424,7 +433,10 @@ export default function NewsEditPage({ newsId }: NewsEditPageProps) {
               placeholder="請選擇分類"
               className="w-full"
               selectedKeys={
-                new Set(formData.categoryId ? [formData.categoryId] : [])
+                // 分類選項載入前先不給 key，否則 HeroUI 會警告 key 不在選項裡
+                categories.some((c) => c.id === formData.categoryId)
+                  ? [formData.categoryId]
+                  : []
               }
               onSelectionChange={(keys) => {
                 const selectedKey = Array.from(keys)[0] as string
@@ -463,51 +475,20 @@ export default function NewsEditPage({ newsId }: NewsEditPageProps) {
           </div>
 
           <div className="grid grid-cols-2 gap-4">
-            <DatePicker
+            <DateTimePicker
               label="開始時間"
-              labelPlacement="outside"
-              hideTimeZone
-              showMonthAndYearPickers
-              granularity="minute"
               isRequired
-              hourCycle={24}
-              disableAnimation
-              value={
-                formData.startDateTime
-                  ? parseAbsoluteToLocal(formData.startDateTime)
-                  : null
-              }
-              onChange={(date) => {
-                if (date) {
-                  const jsDate = (
-                    date as ZonedDateTime | CalendarDateTime
-                  ).toDate(getLocalTimeZone())
-                  handleInputChange('startDateTime', jsDate.toISOString())
-                }
-              }}
+              value={formData.startDateTime}
+              onChange={changeStart}
             />
-            <DatePicker
+            <DateTimePicker
               label="結束時間"
-              labelPlacement="outside"
-              hideTimeZone
-              showMonthAndYearPickers
-              granularity="minute"
               isRequired
-              hourCycle={24}
-              disableAnimation
-              value={
-                formData.endDateTime
-                  ? parseAbsoluteToLocal(formData.endDateTime)
-                  : null
-              }
-              onChange={(date) => {
-                if (date) {
-                  const jsDate = (
-                    date as ZonedDateTime | CalendarDateTime
-                  ).toDate(getLocalTimeZone())
-                  handleInputChange('endDateTime', jsDate.toISOString())
-                }
-              }}
+              value={formData.endDateTime}
+              onChange={changeEnd}
+              minValue={formData.startDateTime}
+              isInvalid={isStartAfterEnd}
+              errorMessage="結束時間不能早於開始時間"
             />
           </div>
         </div>

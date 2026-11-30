@@ -1,3 +1,5 @@
+import { type SortParams } from '@/shared/model/types'
+
 /**
  * 狀態
  */
@@ -39,7 +41,7 @@ export type Service = {
 /**
  * 取得產品服務列表Params
  */
-export type FetchServicesParams = {
+export type FetchServicesParams = SortParams & {
   language?: 'zh' | 'en'
   page: number
   limit: number

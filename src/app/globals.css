@@ -189,8 +189,11 @@
   [role='button']:not(:disabled) {
     cursor: pointer;
   }
+  /* body 不要加 position（模板原本有 relative z-1）：HeroUI / react-aria 的 popover 空間不夠往上翻時
+     用 bottom 定位，是以視窗高度計算的；body 有定位時 bottom 會改從整頁底部算，
+     月曆、下拉選單會跑到畫面外（例：媒體活動編輯頁的開始/結束時間月曆打不開） */
   body {
-    @apply relative font-normal font-outfit z-1 bg-gray-50;
+    @apply font-normal font-outfit bg-gray-50;
   }
 }
 

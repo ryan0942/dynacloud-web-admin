@@ -1,3 +1,5 @@
+import { type SortParams } from '@/shared/model/types'
+
 /**
  * 建立更新案例分類Payload
  */
@@ -49,7 +51,7 @@ export type CreateUpdateCasePayload = {
 /**
  * 取得案例列表Params
  */
-export type FetchCaseParams = {
+export type FetchCaseParams = SortParams & {
   language?: 'zh' | 'en'
   page: number
   limit: number

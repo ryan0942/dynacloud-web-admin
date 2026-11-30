@@ -65,7 +65,7 @@ docker push asia-east1-docker.pkg.dev/dynacloud/web/admin-staging:<tag>
 
 - tag 是 commit hash 的前 12 碼。目前 production 用 `admin`、staging 用 `admin-staging` 兩個 image 名稱，內容其實一樣。
 - 同一個 commit 重新 build 會覆蓋 registry 上同名的 tag。
-- npm install 加上 Next.js build 大約要幾分鐘，image 約 3GB。
+- npm install 加上 Next.js build 大約要幾分鐘。image 在 VM 上約 2.1GB（本機 Docker Desktop 顯示約 3GB）。
 - 完整步驟（上線、驗證、還原）見 monorepo 的 `deploy/production/DEPLOY.md`、`deploy/staging/README.md`。
 
 ### 手動 build（沒有 monorepo 的腳本時）

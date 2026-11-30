@@ -5,6 +5,7 @@ import { useToast } from '@/context/ToastContext'
 import { ServiceStatus, type Service } from '@/features/services/model/type'
 import { useDeleteService } from '@/features/services/model/use-delete-service'
 import { useFetchServices } from '@/features/services/model/use-fetch-services'
+import { useTableSort } from '@/shared/hooks/use-table-sort'
 import {
   Button,
   Chip,
@@ -84,6 +85,7 @@ export default function ServicesListPage() {
   const queryClient = useQueryClient()
   const { success, error: errorToast } = useToast()
   const [page, setPage] = useState(1)
+  const { sortDescriptor, setSortDescriptor, sortParams } = useTableSort()
   const [limit] = useState(10)
   const [inputValue, setInputValue] = useState('')
   const [search, setSearch] = useState('')
@@ -104,6 +106,7 @@ export default function ServicesListPage() {
     language: languageFilter === 'all' ? undefined : languageFilter,
     page,
     limit,
+    ...sortParams,
     status: statusFilter as ServiceStatus,
     categoryId: categoryFilter,
     query: search
@@ -399,6 +402,11 @@ export default function ServicesListPage() {
       <Table
         aria-label="服務列表"
         isHeaderSticky
+        sortDescriptor={sortDescriptor}
+        onSortChange={(descriptor) => {
+          setSortDescriptor(descriptor)
+          setPage(1)
+        }}
         bottomContent={bottomContent}
         bottomContentPlacement="outside"
         classNames={{

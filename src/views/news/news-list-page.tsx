@@ -5,6 +5,7 @@ import { useToast } from '@/context/ToastContext'
 import { NewsStatus, type News } from '@/features/news/model/type'
 import { useDeleteNews } from '@/features/news/model/use-delete-news'
 import { useFetchNewsList } from '@/features/news/model/use-fetch-news-list'
+import { useTableSort } from '@/shared/hooks/use-table-sort'
 import {
   Button,
   Chip,
@@ -85,6 +86,7 @@ export default function NewsListPage() {
   const queryClient = useQueryClient()
   const { success, error: errorToast } = useToast()
   const [page, setPage] = useState(1)
+  const { sortDescriptor, setSortDescriptor, sortParams } = useTableSort()
   const [limit] = useState(10)
   const [inputValue, setInputValue] = useState('')
   const [query, setQuery] = useState('')
@@ -105,6 +107,7 @@ export default function NewsListPage() {
     language: languageFilter === 'all' ? undefined : languageFilter,
     page,
     limit,
+    ...sortParams,
     status: statusFilter as NewsStatus,
     categoryId: categoryFilter,
     query
@@ -395,6 +398,11 @@ export default function NewsListPage() {
       <Table
         aria-label="媒體活動列表"
         isHeaderSticky
+        sortDescriptor={sortDescriptor}
+        onSortChange={(descriptor) => {
+          setSortDescriptor(descriptor)
+          setPage(1)
+        }}
         bottomContent={bottomContent}
         bottomContentPlacement="outside"
         classNames={{

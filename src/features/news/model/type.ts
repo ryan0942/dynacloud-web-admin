@@ -1,3 +1,5 @@
+import { type SortParams } from '@/shared/model/types'
+
 /**
  * 建立更新媒體活動類別Payload
  */
@@ -71,7 +73,7 @@ export type News = {
 /**
  * 取得媒體活動列表Params
  */
-export type FetchNewsParams = {
+export type FetchNewsParams = SortParams & {
   language?: 'zh' | 'en'
   page: number
   limit: number

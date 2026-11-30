@@ -6,6 +6,7 @@ import { useToast } from '@/context/ToastContext'
 import { CaseStatus, type Case } from '@/features/case/model/type'
 import { useDeleteCase } from '@/features/case/model/use-delete-case'
 import { useFetchCaseList } from '@/features/case/model/use-fetch-case-list'
+import { useTableSort } from '@/shared/hooks/use-table-sort'
 import {
   Button,
   Chip,
@@ -85,6 +86,7 @@ export default function CaseListPage() {
   const queryClient = useQueryClient()
   const { success, error: errorToast } = useToast()
   const [page, setPage] = useState(1)
+  const { sortDescriptor, setSortDescriptor, sortParams } = useTableSort()
   const [limit] = useState(10)
   const [inputValue, setInputValue] = useState('')
   const [query, setQuery] = useState('')
@@ -104,6 +106,7 @@ export default function CaseListPage() {
   const { data, isLoading, error } = useFetchCaseList({
     page,
     limit,
+    ...sortParams,
     status: statusFilter as CaseStatus,
     categoryId: categoryFilter,
     query
@@ -409,6 +412,11 @@ export default function CaseListPage() {
       <Table
         aria-label="案例列表"
         isHeaderSticky
+        sortDescriptor={sortDescriptor}
+        onSortChange={(descriptor) => {
+          setSortDescriptor(descriptor)
+          setPage(1)
+        }}
         bottomContent={bottomContent}
         bottomContentPlacement="outside"
         classNames={{
