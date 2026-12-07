@@ -46,8 +46,10 @@ export async function middleware(request: NextRequest) {
   const isPublicPath = publicPaths.some((path) => pathname.startsWith(path))
 
   // Server action 的請求不在這裡導向（回 307 會讓 action 失敗），
-  // 由 customFetch 收到 API 的 401 後，用 redirect() 導回登入頁
-  if (request.headers.has('next-action')) {
+  // 由 customFetch 自己檢查登入，沒登入或收到 API 的 401 時用 redirect() 導回登入頁。
+  // 只放行 POST：server action 一定是 POST。GET 帶 next-action header 不是 action，
+  // 放行的話未登入也能看到後台頁面（見 todo.md #13）
+  if (request.method === 'POST' && request.headers.has('next-action')) {
     return NextResponse.next()
   }
 

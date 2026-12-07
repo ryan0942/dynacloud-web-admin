@@ -16,7 +16,7 @@ function buildQueryString(params?: QueryParameters): string {
  * GET 方法
  * @param url     相對路徑，例如 '/api/course/ai_training_1'
  * @param params  可選的 query 參數物件
- * @param init    可選的 RequestInit（可以額外帶 header、mode、credentials…）
+ * @param init    可選的 RequestInit。customFetch 只採用 method 和 body，header 等其他選項會被忽略
  */
 async function getRequest<T, U>(
   url: string,
