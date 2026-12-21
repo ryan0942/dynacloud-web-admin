@@ -95,7 +95,7 @@ docker run --rm -p 3010:3000 \
 ### 新增環境變數時
 
 1. 如果是必要的變數，加進 `src/shared/lib/environment.ts` 的 `requiredEnvironmentVariables`。
-2. staging 和 production 的 compose 都要加，並更新 `env.example`。production 的 compose 只存在 VM 上（`/var/www/docker-compose.yml`），monorepo 的 `deploy/production/docker-compose.yml` 是它的副本，兩邊都要改。
+2. staging 和 production 的 compose 都要加，並更新 `env.example`。production 的 compose 就是 monorepo 的 `deploy/production/docker-compose.yml`：改這份再傳到 VM；值是 secret 的話寫成 `${變數}`，值放在 VM 的 `/var/www/.env`，並更新 `deploy/production/env.example`。做法見 `deploy/production/DEPLOY.md` 的「改 compose 設定」。
 3. 不要用 `NEXT_PUBLIC_` 開頭，除非這個值本來就要公開給瀏覽器。`NEXT_PUBLIC_` 的值會在 build 時寫死，staging 和 production 就不能共用同一個 image。
 
 ### build 完之後確認 image 裡沒有 secret

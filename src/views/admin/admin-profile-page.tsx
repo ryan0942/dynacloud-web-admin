@@ -23,6 +23,7 @@ import Image from 'next/image'
 import { useEffect, useRef, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import {
+  MdDelete,
   MdPerson,
   MdUpload,
   MdVisibility,
@@ -114,12 +115,14 @@ export default function AdminProfilePage() {
   // 當管理員資料載入後，填充表單
   useEffect(() => {
     if (adminData?.result) {
+      // DB 的 avatar 可以是 null（沒設定過），表單統一用空字串代表「沒有頭像」，不然 zod 的 z.string() 會擋住送出
+      const avatar = adminData.result.avatar ?? ''
       resetInfo({
         name: adminData.result.name,
         account: adminData.result.account,
-        avatar: adminData.result.avatar
+        avatar
       })
-      setAvatarPreview(adminData.result.avatar)
+      setAvatarPreview(avatar)
     }
   }, [adminData, resetInfo])
 
@@ -150,6 +153,18 @@ export default function AdminProfilePage() {
     setAvatarPreview(blobUrl)
     // 更新表單欄位，讓 isDirty 變為 true
     setInfoValue('avatar', blobUrl, { shouldDirty: true })
+  }
+
+  // 移除頭像：清成空字串，按「儲存變更」後才會寫進 API（和上傳一樣）
+  const handleRemoveAvatar = () => {
+    if (avatarPreview && avatarPreview.startsWith('blob:')) {
+      URL.revokeObjectURL(avatarPreview)
+    }
+    setAvatarFile(null)
+    setAvatarPreview('')
+    // 清掉 file input 的值，之後再選同一個檔案才會觸發 onChange
+    if (avatarInputRef.current) avatarInputRef.current.value = ''
+    setInfoValue('avatar', '', { shouldDirty: true })
   }
 
   const onInfoSubmit = async (data: UpdateAdminInfoPayload) => {
@@ -299,15 +314,28 @@ export default function AdminProfilePage() {
                   )}
                 </div>
                 <div className="text-center">
-                  <Button
-                    color="primary"
-                    variant="flat"
-                    startContent={<MdUpload />}
-                    onPress={() => avatarInputRef.current?.click()}
-                    size="lg"
-                  >
-                    {avatarPreview ? '更換頭像' : '上傳頭像'}
-                  </Button>
+                  <div className="flex flex-wrap justify-center gap-2">
+                    <Button
+                      color="primary"
+                      variant="flat"
+                      startContent={<MdUpload />}
+                      onPress={() => avatarInputRef.current?.click()}
+                      size="lg"
+                    >
+                      {avatarPreview ? '更換頭像' : '上傳頭像'}
+                    </Button>
+                    {avatarPreview && (
+                      <Button
+                        color="danger"
+                        variant="flat"
+                        startContent={<MdDelete />}
+                        onPress={handleRemoveAvatar}
+                        size="lg"
+                      >
+                        移除頭像
+                      </Button>
+                    )}
+                  </div>
                   <p className="text-xs text-default-400 mt-2">
                     JPG, PNG, WEBP, SVG (最大 5MB)
                   </p>
