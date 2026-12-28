@@ -1,11 +1,10 @@
 'use server'
-import { authOptions } from '@/app/authOptions'
 import { type ApiResponse } from '@/shared/model/types'
-import { getServerSession } from 'next-auth'
 import { redirect } from 'next/navigation'
 import { apiFetch, type ApiMethod } from './api-fetch'
 import { createErrorResponse } from './error-handler'
 import { SESSION_EXPIRED_PATH } from './session-expiry'
+import { getApiToken } from './session-token'
 
 const ALLOWED_METHODS: readonly string[] = ['GET', 'POST', 'PUT', 'DELETE']
 
@@ -36,8 +35,7 @@ export default async function customFetch<T = unknown>(
   url: string,
   requestInit?: RequestInit
 ): Promise<ApiResponse<T>> {
-  const session = await getServerSession(authOptions)
-  const token = session?.user?.token
+  const token = await getApiToken()
   // middleware 不檢查 server action 的請求，要在這裡擋。正常操作時 middleware 已經確保有登入，
   // 走到這裡還沒有 token，代表 cookie 不見了，或是有人在外部直接呼叫這個 action
   if (!token) redirect(SESSION_EXPIRED_PATH)

@@ -213,7 +213,11 @@ export const tableConfig = {
     'mergeTableCells',
     'tableProperties',
     'tableCellProperties'
-  ]
+  ],
+  // v48 起表格對齊預設輸出 class（table-style-align-*），前台沒有對應的樣式；維持和舊文章相同的行內樣式
+  tableProperties: {
+    alignment: { useInlineStyles: true }
+  }
 }
 
 // Base plugins (without custom upload adapter)

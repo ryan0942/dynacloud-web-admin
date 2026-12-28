@@ -19,7 +19,6 @@ declare module 'next-auth/jwt' {
 declare module 'next-auth' {
   interface Session {
     user: DefaultSession['user'] & {
-      token?: string
       userInfo?: AdminInfo
       apiTokenExp?: number
     }

@@ -125,8 +125,7 @@ export const authOptions: AuthOptions = {
     },
 
     async session({ session, token }) {
-      // 直接使用已經在 jwt callback 中解碼的資訊
-      session.user.token = token.token
+      // 這裡的內容會送到瀏覽器，不要放 API JWT（伺服器端用 shared/lib/session-token.ts 取得）
       session.user.userInfo = token.userInfo
       session.user.apiTokenExp = token.apiTokenExp
 
