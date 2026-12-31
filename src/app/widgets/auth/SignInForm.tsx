@@ -10,7 +10,7 @@ import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { z } from 'zod'
+import { z } from '@/shared/lib/zod'
 
 // Zod 驗證 schema - 匹配 authOptions 的 credentials
 const signInSchema = z.object({

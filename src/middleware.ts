@@ -1,5 +1,6 @@
 import { getToken } from 'next-auth/jwt'
 import { NextRequest, NextResponse } from 'next/server'
+import { buildCsp, createNonce, CSP_HEADER } from '@/shared/lib/csp'
 import { isApiTokenExpired } from '@/shared/lib/session-expiry'
 
 // authOptions 把 session cookie 的名稱固定為 next-auth.session-token；
@@ -20,6 +21,22 @@ function clearSessionCookies(request: NextRequest, response: NextResponse) {
 }
 
 export async function middleware(request: NextRequest) {
+  const csp = buildCsp(createNonce())
+  // Next.js 從 request 的 CSP header 讀出 nonce，加到它產生的 <script>
+  request.headers.set(CSP_HEADER, csp)
+
+  const response = await handleAuth(request)
+  response.headers.set(CSP_HEADER, csp)
+  return response
+}
+
+/** 繼續處理請求，並把 middleware 改過的 request header（CSP nonce）傳給頁面 */
+function next(request: NextRequest) {
+  return NextResponse.next({ request: { headers: request.headers } })
+}
+
+/** 檢查登入狀態，決定放行或導向 */
+async function handleAuth(request: NextRequest): Promise<NextResponse> {
   const { pathname, searchParams } = request.nextUrl
 
   const cookieName = SESSION_COOKIES.find((name) =>
@@ -50,12 +67,12 @@ export async function middleware(request: NextRequest) {
   // 只放行 POST：server action 一定是 POST。GET 帶 next-action header 不是 action，
   // 放行的話未登入也能看到後台頁面（見 todo.md #13）
   if (request.method === 'POST' && request.headers.has('next-action')) {
-    return NextResponse.next()
+    return next(request)
   }
 
   // 情況 1: 登入逾時（customFetch 收到 401 後導到 /signin?expired=1）→ 清掉 cookie，顯示登入頁
   if (isPublicPath && (isExpired || searchParams.get('expired') === '1')) {
-    return clearSessionCookies(request, NextResponse.next())
+    return clearSessionCookies(request, next(request))
   }
 
   // 情況 2: 已登入用戶訪問登入頁 → 重定向到首頁
@@ -75,7 +92,7 @@ export async function middleware(request: NextRequest) {
   }
 
   // 其他情況：允許訪問
-  return NextResponse.next()
+  return next(request)
 }
 
 // 配置 matcher，排除靜態資源和 API 路由

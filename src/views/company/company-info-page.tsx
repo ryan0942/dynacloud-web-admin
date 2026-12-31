@@ -8,7 +8,7 @@ import { Button, Input, Spinner, Tab, Tabs } from '@heroui/react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { z } from 'zod'
+import { z } from '@/shared/lib/zod'
 import { useEffect, useState } from 'react'
 
 // Zod 驗證 schema

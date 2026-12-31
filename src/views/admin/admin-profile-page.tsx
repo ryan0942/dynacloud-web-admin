@@ -29,7 +29,7 @@ import {
   MdVisibility,
   MdVisibilityOff
 } from 'react-icons/md'
-import { z } from 'zod'
+import { z } from '@/shared/lib/zod'
 
 // 管理員資訊驗證 schema
 const adminInfoSchema = z.object({
